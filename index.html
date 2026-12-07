@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f0f13">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <title>Liquid Glass Launcher</title>
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at 20% 20%, #2a2d43 0%, #12131c 100%);
+            --glass-bg: rgba(255, 255, 255, 0.14);
+            --glass-border: rgba(255, 255, 255, 0.28);
+            --glass-highlight: rgba(255, 255, 255, 0.45);
+            --accent: #38bdf8;
+            --text-main: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.72);
+            --card-radius: 28px;
+        }
+
+        /* Motyw: POCO X8 Pro Iron Man Edition */
+        body.theme-ironman {
+            --bg-gradient: radial-gradient(circle at 80% 15%, #7f1d1d 0%, #3b0707 45%, #110404 100%);
+            --glass-bg: rgba(220, 38, 38, 0.16);
+            --glass-border: rgba(251, 191, 36, 0.42);
+            --glass-highlight: rgba(251, 191, 36, 0.75);
+            --accent: #fbbf24;
+            --card-radius: 22px;
+        }
+
+        /* Motyw: Samsung Galaxy M23 5G (One UI Glass) */
+        body.theme-samsung {
+            --bg-gradient: radial-gradient(circle at 15% 85%, #0369a1 0%, #1e1b4b 50%, #090d16 100%);
+            --glass-bg: rgba(56, 189, 248, 0.14);
+            --glass-border: rgba(186, 230, 253, 0.32);
+            --glass-highlight: rgba(255, 255, 255, 0.5);
+            --accent: #38bdf8;
+            --card-radius: 32px;
+        }
+
+        /* Motyw: Pocophone F1 (Classic Liquid iOS) */
+        body.theme-pocof1 {
+            --bg-gradient: radial-gradient(circle at 50% 0%, #4c1d95 0%, #1e1b4b 45%, #09090b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.16);
+            --glass-border: rgba(255, 255, 255, 0.35);
+            --glass-highlight: rgba(255, 255, 255, 0.6);
+            --accent: #c084fc;
+            --card-radius: 26px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 18px 28px;
+            overflow-x: hidden;
+            transition: background 0.5s ease;
+            position: relative;
+        }
+
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(55px);
+            z-index: 0;
+            pointer-events: none;
+            transition: background 0.5s ease;
+        }
+        .orb-1 {
+            width: 240px;
+            height: 240px;
+            top: -40px;
+            left: -40px;
+            background: var(--accent);
+            opacity: 0.35;
+        }
+        .orb-2 {
+            width: 280px;
+            height: 280px;
+            bottom: 60px;
+            right: -60px;
+            background: #ffffff;
+            opacity: 0.14;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 460px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* Efekt Liquid Glass */
+        .liquid-glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-top: 1px solid var(--glass-highlight);
+            border-left: 1px solid var(--glass-highlight);
+            border-radius: var(--card-radius);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+            transition: all 0.35s ease;
+        }
+
+        .device-selector {
+            display: flex;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 99px;
+        }
+        .device-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 9px 6px;
+            border-radius: 99px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .device-btn.active {
+            background: rgba(255, 255, 255, 0.22);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.4);
+        }
+
+        .clock-widget {
+            padding: 22px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .time-display {
+            font-size: 46px;
+            font-weight: 700;
+            letter-spacing: -1.5px;
+            line-height: 1;
+        }
+        .date-display {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 6px;
+            text-transform: capitalize;
+        }
+        .device-badge {
+            text-align: right;
+        }
+        .badge-pill {
+            display: inline-block;
+            padding: 5px 11px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid var(--glass-highlight);
+            color: var(--accent);
+            margin-bottom: 6px;
+        }
+        .badge-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        .favorites-section {
+            padding: 18px;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding: 0 4px;
+        }
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .add-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid var(--glass-highlight);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 99px;
+            cursor: pointer;
+        }
+
+        .apps-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px 10px;
+        }
+        .app-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: var(--text-main);
+            gap: 7px;
+            position: relative;
+        }
+        .app-icon-glass {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 100%);
+            border: 1px solid var(--glass-highlight);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25), inset 0 1px 2px rgba(255,255,255,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .app-item:active .app-icon-glass {
+            transform: scale(0.9);
+        }
+        .app-name {
+            font-size: 11.5px;
+            font-weight: 500;
+            text-align: center;
+            max-width: 68px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+        }
+
+        .dock-wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 460px;
+            width: 100%;
+            margin: 16px auto 0;
+        }
+        .liquid-dock {
+            padding: 12px 18px;
+            border-radius: 34px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px;
+        }
+        .modal-backdrop.open {
+            display: flex;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 360px;
+            padding: 22px;
+            background: rgba(25, 27, 38, 0.92);
+        }
+        .modal-card h3 {
+            margin-bottom: 14px;
+            font-size: 18px;
+        }
+        .input-group {
+            margin-bottom: 12px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 14px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .btn-primary {
+            flex: 1;
+            padding: 11px;
+            border-radius: 14px;
+            border: none;
+            background: var(--accent);
+            color: #09090b;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            padding: 11px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--glass-border);
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="theme-ironman">
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="container">
+        <div class="device-selector liquid-glass">
+            <button class="device-btn active" onclick="setTheme('ironman', this)">POCO X8 Pro Iron Man</button>
+            <button class="device-btn" onclick="setTheme('samsung', this)">Galaxy M23 5G</button>
+            <button class="device-btn" onclick="setTheme('pocof1', this)">Pocophone F1</button>
+        </div>
+
+        <div class="clock-widget liquid-glass">
+            <div>
+                <div class="time-display" id="clock">12:00</div>
+                <div class="date-display" id="date">Poniedziałek, 7 grudnia</div>
+            </div>
+            <div class="device-badge">
+                <span class="badge-pill" id="device-tag">IRON MAN ED.</span>
+                <span class="badge-sub" id="device-spec">POCO X8 Pro • Glass</span>
+            </div>
+        </div>
+
+        <div class="favorites-section liquid-glass">
+            <div class="section-header">
+                <span class="section-title">Ulubione • Szybki dostęp</span>
+                <button class="add-btn" onclick="openModal()">+ Dodaj</button>
+            </div>
+            <div class="apps-grid" id="apps-grid"></div>
+        </div>
+    </div>
+
+    <div class="dock-wrapper">
+        <div class="liquid-dock liquid-glass">
+            <a href="tel:" class="app-item">
+                <div class="app-icon-glass">📞</div>
+            </a>
+            <a href="sms:" class="app-item">
+                <div class="app-icon-glass">💬</div>
+            </a>
+            <a href="https://www.google.com" target="_blank" class="app-item">
+                <div class="app-icon-glass">🌐</div>
+            </a>
+            <a href="https://www.youtube.com" target="_blank" class="app-item">
+                <div class="app-icon-glass">▶️</div>
+            </a>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal">
+        <div class="modal-card liquid-glass">
+            <h3>Dodaj skrót do szkła</h3>
+            <div class="input-group">
+                <label>Nazwa aplikacji</label>
+                <input type="text" id="app-name-input" placeholder="np. Allegro, Spotify, Aparat">
+            </div>
+            <div class="input-group">
+                <label>Ikona (wklej jedno Emoji)</label>
+                <input type="text" id="app-icon-input" placeholder="np. 🛒, 🎵, 📸" maxlength="4">
+            </div>
+            <div class="input-group">
+                <label>Link lub schemat (np. https://...)</label>
+                <input type="text" id="app-url-input" placeholder="https://allegro.pl">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModal()">Anuluj</button>
+                <button class="btn-primary" onclick="addApp()">Zapisz</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const themes = {
+            ironman: {
+                class: 'theme-ironman',
+                tag: 'IRON MAN ED.',
+                spec: 'POCO X8 Pro • Glass'
+            },
+            samsung: {
+                class: 'theme-samsung',
+                tag: 'ONE UI GLASS',
+                spec: 'Galaxy M23 5G • 120Hz'
+            },
+            pocof1: {
+                class: 'theme-pocof1',
+                tag: 'POCO F1 LEGEND',
+                spec: 'Liquid iOS Edition'
+            }
+        };
+
+        const defaultApps = [
+            { name: 'YouTube', icon: '🎬', url: 'https://m.youtube.com' },
+            { name: 'Spotify', icon: '🎧', url: 'https://open.spotify.com' },
+            { name: 'Allegro', icon: '🛍️', url: 'https://allegro.pl' },
+            { name: 'Mapy', icon: '🧭', url: 'https://maps.google.com' },
+            { name: 'Instagram', icon: '📸', url: 'https://instagram.com' },
+            { name: 'Gmail', icon: '✉️', url: 'https://mail.google.com' },
+            { name: 'Pogoda', icon: '⛅', url: 'https://www.google.com/search?q=pogoda' },
+            { name: 'Notatki', icon: '📝', url: 'https://keep.google.com' }
+        ];
+
+        let apps = JSON.parse(localStorage.getItem('liquid_apps')) || defaultApps;
+
+        function setTheme(key, btn) {
+            document.body.className = themes[key].class;
+            document.getElementById('device-tag').textContent = themes[key].tag;
+            document.getElementById('device-spec').textContent = themes[key].spec;
+            document.querySelectorAll('.device-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            localStorage.setItem('liquid_theme', key);
+        }
+
+        function renderApps() {
+            const grid = document.getElementById('apps-grid');
+            grid.innerHTML = '';
+            apps.forEach((app, index) => {
+                const a = document.createElement('a');
+                a.className = 'app-item';
+                a.href = app.url;
+                a.target = '_blank';
+                a.oncontextmenu = (e) => {
+                    e.preventDefault();
+                    if (confirm(`Usunąć skrót "${app.name}"?`)) {
+                        apps.splice(index, 1);
+                        saveApps();
+                    }
+                };
+                a.innerHTML = `
+                    <div class="app-icon-glass">${app.icon}</div>
+                    <span class="app-name">${app.name}</span>
+                `;
+                grid.appendChild(a);
+            });
+        }
+
+        function saveApps() {
+            localStorage.setItem('liquid_apps', JSON.stringify(apps));
+            renderApps();
+        }
+
+        function openModal() {
+            document.getElementById('modal').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('open');
+        }
+
+        function addApp() {
+            const name = document.getElementById('app-name-input').value.trim();
+            const icon = document.getElementById('app-icon-input').value.trim() || '✨';
+            let url = document.getElementById('app-url-input').value.trim();
+            if (!name || !url) return alert('Wpisz nazwę i link!');
+            if (!url.startsWith('http') && !url.includes(':')) url = 'https://' + url;
+
+            apps.push({ name, icon, url });
+            saveApps();
+            document.getElementById('app-name-input').value = '';
+            document.getElementById('app-icon-input').value = '';
+            document.getElementById('app-url-input').value = '';
+            closeModal();
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${h}:${m}`;
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('date').textContent = now.toLocaleDateString('pl-PL', options);
+        }
+
+        const savedTheme = localStorage.getItem('liquid_theme');
+        if (savedTheme && themes[savedTheme]) {
+            const idx = Object.keys(themes).indexOf(savedTheme);
+            const btn = document.querySelectorAll('.device-btn')[idx];
+            if (btn) setTheme(savedTheme, btn);
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+        renderApps();
+    </script>
+</body>
+</html>
